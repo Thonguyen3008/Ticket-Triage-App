@@ -1,0 +1,15 @@
+# Môi trường & dữ liệu local
+.env
+*.db
+*.sqlite3
+
+# Python & test
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Hệ thống & editor
+.DS_Store
+Thumbs.db

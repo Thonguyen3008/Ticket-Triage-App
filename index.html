@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ticket Triage Dashboard</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 980px; margin: 32px auto; padding: 0 16px; background: #f8fafc; color: #0f172a; }
+    h1 { margin-bottom: 4px; }
+    .muted { color: #64748b; font-size: 14px; margin-bottom: 20px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin-bottom: 20px; }
+    textarea { width: 100%; min-height: 90px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box; }
+    button { margin-top: 10px; padding: 9px 16px; border: none; border-radius: 8px; background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; }
+    button:disabled { background: #94a3b8; cursor: not-allowed; }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #e2e8f0; margin: 2px 4px 2px 0; }
+    .urg-high { background: #fee2e2; color: #991b1b; font-weight: 600; }
+    .urg-medium { background: #fef3c7; color: #92400e; font-weight: 600; }
+    .urg-low { background: #dcfce7; color: #166534; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 10px 8px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; }
+    .status { margin-top: 8px; font-size: 13px; }
+    .error { color: #dc2626; }
+    .ok { color: #15803d; }
+  </style>
+</head>
+<body>
+  <h1>Ticket Triage</h1>
+  <div class="muted">Nhập ticket mới, xem thống kê phân loại và danh sách ticket lưu trong SQLite.</div>
+
+  <div class="card">
+    <h3>Tạo ticket mới</h3>
+    <textarea id="ticketText" placeholder="Ví dụ: Tài khoản của tôi bị trừ tiền 2 lần nhưng chưa nhận được xác nhận..."></textarea>
+    <div><button id="submitBtn" onclick="submitTicket()">Phân loại &amp; Lưu</button></div>
+    <div id="statusMsg" class="status"></div>
+  </div>
+
+  <div class="card">
+    <h3>Thống kê</h3>
+    <div class="stats-grid">
+      <div>
+        <strong>Theo Category:</strong>
+        <div id="catStats" style="margin-top: 6px;">Đang tải...</div>
+      </div>
+      <div>
+        <strong>Theo Urgency:</strong>
+        <div id="urgStats" style="margin-top: 6px;">Đang tải...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Danh sách ticket</h3>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px;">
+      <select id="filterCategory" onchange="loadTickets()" style="padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px;">
+        <option value="">Tất cả Category</option>
+        <option value="billing">billing</option>
+        <option value="technical">technical</option>
+        <option value="account">account</option>
+        <option value="feature_request">feature_request</option>
+        <option value="other">other</option>
+      </select>
+
+      <select id="filterUrgency" onchange="loadTickets()" style="padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px;">
+        <option value="">Tất cả Urgency</option>
+        <option value="high">high</option>
+        <option value="medium">medium</option>
+        <option value="low">low</option>
+      </select>
+
+      <button type="button" onclick="resetFilters()" style="margin-top: 0; background: #64748b;">Đặt lại</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nội dung</th>
+          <th>Category</th>
+          <th>Urgency</th>
+          <th>Tóm tắt</th>
+          <th>Thời gian</th>
+          <th>Thao tác</th>
+        </tr>
+      </thead>
+      <tbody id="ticketsBody">
+        <tr><td colspan="7">Đang tải...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function renderBadges(obj, prefixClass = "") {
+      const entries = Object.entries(obj || {});
+      if (!entries.length) return '<span class="muted">Chưa có dữ liệu</span>';
+      return entries.map(([k, v]) => {
+        const extra = prefixClass === "urg" ? ` urg-${escapeHtml(k)}` : "";
+        return `<span class="badge${extra}">${escapeHtml(k)}: ${escapeHtml(v)}</span>`;
+      }).join("");
+    }
+
+    //Khởi động
+    async function loadStats() {
+      const res = await fetch("/stats");
+      const data = await res.json();
+      document.getElementById("catStats").innerHTML = renderBadges(data.by_category, "cat");
+      document.getElementById("urgStats").innerHTML = renderBadges(data.by_urgency, "urg");
+    }
+
+    //load tickets with filter
+    async function loadTickets() {
+      const cat = document.getElementById("filterCategory")?.value || "";
+      const urg = document.getElementById("filterUrgency")?.value || "";
+      const params = new URLSearchParams();
+      if (cat) params.set("category", cat);
+      if (urg) params.set("urgency", urg);
+
+      const url = params.toString() ? `/tickets?${params.toString()}` : "/tickets";
+      const res = await fetch(url);
+      const rows = await res.json();
+      const tbody = document.getElementById("ticketsBody");
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="muted">Không có ticket nào phù hợp.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map((r) => `
+        <tr>
+          <td>${escapeHtml(r.id)}</td>
+          <td>${escapeHtml(r.text)}</td>
+          <td><span class="badge">${escapeHtml(r.category)}</span></td>
+          <td><span class="badge urg-${escapeHtml(r.urgency)}">${escapeHtml(r.urgency)}</span></td>
+          <td>${escapeHtml(r.summary)}</td>
+          <td>${escapeHtml(r.created_at)}</td>
+          <td>
+            <button type="button" style="margin-top:0; background:#dc2626;" onclick="deleteTicket(${Number(r.id)}, this)">Xóa</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function resetFilters() {
+      document.getElementById("filterCategory").value = "";
+      document.getElementById("filterUrgency").value = "";
+      loadTickets();
+    }
+
+    //submit ticket 
+    async function submitTicket() {
+      const input = document.getElementById("ticketText");
+      const btn = document.getElementById("submitBtn");
+      const statusEl = document.getElementById("statusMsg");
+      const text = input.value.trim();
+
+      statusEl.className = "status";
+      if (text.length < 3) {
+        statusEl.className = "status error";
+        statusEl.textContent = "Nội dung ticket cần ít nhất 3 ký tự.";
+        return;
+      }
+
+      btn.disabled = true;
+      let seconds = 0;
+      statusEl.textContent = "Đang gửi và phân loại ticket...(0s)";
+      const timer = setInterval(()=>{
+        seconds += 1;
+        statusEl.textContent = `Đang gửi và phân loại ticket...(${seconds}s)`;
+      }, 1000);
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 20000);
+
+      try {
+        const res = await fetch("/tickets", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }),
+          signal: controller.signal
+        });
+        
+        const rawText = await res.text();
+        let data = null;
+        try {
+          data = rawText ? JSON.parse(rawText) : null;
+        } catch {
+          data = null;
+        }
+        
+        if (!res.ok) {
+          throw new Error((data && data.detail)) || rawText ||  `Lỗi HTTP ${res.status}`;
+        }
+
+        input.value = "";
+        statusEl.className = "status ok";
+        statusEl.textContent = `Đã tạo ticket #${data.id} (${data.category} / ${data.urgency}).`;
+
+        try{
+          await Promise.all([loadStats(), loadTickets()]);
+        }catch(refreshErr){
+          statusEl.textContent += "(Đã lưu, nhưng làm mới danh sách bị lỗi).";
+        }
+      }catch(err){
+        statusEl.className ="status error";
+        statusEl.textContent = err.name === "AbortError"
+      ? "Lỗi: Yêu cầu phân loại quá thời gian chờ (20s), vui lòng thử lại."
+      : `Lỗi: ${err.message}`;
+    }finally{
+      clearTimeout(timeoutId);
+      clearInterval(timer);
+      btn.disabled = false;
+    }
+  }
+  loadStats();
+  loadTickets();
+
+  //Delete Tickets
+  async function deleteTicket(id, btnEl) {
+  if (!confirm(`Bạn có chắc muốn xóa ticket #${id} không?`)) {
+    return;
+  }
+
+  const statusEl = document.getElementById("statusMsg");
+  statusEl.className = "status";
+  statusEl.textContent = `Đang xóa ticket #${id}...`;
+  if (btnEl) btnEl.disabled = true;
+
+  try {
+    const res = await fetch(`/tickets/${id}`, {
+      method: "DELETE"
+    });
+    const rawText = await res.text();
+    let data = null;
+    try {
+      data = rawText ? JSON.parse(rawText) : null;
+    } catch {
+      data = null;
+    }
+
+    if (!res.ok) {
+      throw new Error((data && data.detail) || rawText || `Lỗi HTTP ${res.status}`);
+    }
+
+    statusEl.className = "status ok";
+    statusEl.textContent = `Đã xóa ticket #${id}.`;
+    await Promise.all([loadStats(), loadTickets()]);
+  } catch (err) {
+    statusEl.className = "status error";
+    statusEl.textContent = `Lỗi: ${err.message}`;
+    if (btnEl) btnEl.disabled = false;
+  }
+}
+  </script>
+</body>
+</html>
