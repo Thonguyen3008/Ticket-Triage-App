@@ -1,4 +1,3 @@
-"""Ticket Triage - AI phân loại, đánh giá mức độ khẩn cấp và tóm tắt ticket hỗ trợ."""
 import os
 import sqlite3
 from contextlib import asynccontextmanager
