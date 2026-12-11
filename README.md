@@ -12,7 +12,7 @@ API và dashboard web nhỏ dùng **Google Gemini** để tự động phân lo�
   - `urgency`: `low`, `medium`, `high`
   - `summary`: tóm tắt một câu tiếng Việt
 - **Dashboard web:** tạo ticket, xem thống kê theo `category` / `urgency`, lọc danh sách, xóa ticket.
-- **REST API** có tài liệu tự sinh tại `/docs`.
+- **REST API** có tài liệu tự sinh tại `/dashboard`.
 - **Bộ đánh giá:** `eval.py` đo độ chính xác trên 20 ticket đã gán nhãn (`eval_data.json`).
 - **Kiểm thử tự động:** `pytest`, chạy được mà **không cần API key** (hàm gọi AI được thay bằng hàm giả).
 
