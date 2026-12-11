@@ -2,8 +2,8 @@
 
 API và dashboard web nhỏ dùng **Google Gemini** để tự động phân loại ticket hỗ trợ khách hàng: gán `category`, mức độ khẩn cấp `urgency` và viết một câu tóm tắt tiếng Việt. Xây dựng bằng **FastAPI**, **SQLite**, **Pydantic** và **Docker Compose**.
 
-<!-- Chụp màn hình dashboard, lưu vào docs/dashboard.png rồi bỏ dấu chú thích ở dòng dưới -->
-<!-- ![Dashboard](docs/dashboard.png) -->
+
+ ![Dashboard](darhboard/dashboard.png)
 
 ## Tính năng
 
