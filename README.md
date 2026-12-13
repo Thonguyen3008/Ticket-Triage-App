@@ -1,91 +1,99 @@
 # Ticket Triage
 
-API và dashboard web nhỏ dùng **Google Gemini** để tự động phân loại ticket hỗ trợ khách hàng: gán `category`, mức độ khẩn cấp `urgency` và viết một câu tóm tắt tiếng Việt. Xây dựng bằng **FastAPI**, **SQLite**, **Pydantic** và **Docker Compose**.
+A lightweight API and web dashboard powered by **Google Gemini** to automatically classify customer support tickets—assigning a `category`, `urgency` level, and writing a one-sentence Vietnamese summary. Built with **FastAPI**, **SQLite**, **Pydantic**, and **Docker Compose**.
 
 
  ![Dashboard](dashboard/dashboard.png)
 
-## Tính năng
+## Features
 
-- **Phân loại bằng AI:** mỗi ticket được gán
+- **AI-Powered Classification:** Every ticket is assigned:
   - `category`: `billing`, `technical`, `account`, `feature_request`, `other`
   - `urgency`: `low`, `medium`, `high`
+<<<<<<< HEAD
   - `summary`: tóm tắt một câu tiếng Việt
 - **Dashboard web:** tạo ticket, xem thống kê theo `category` / `urgency`, lọc danh sách, xóa ticket.
 - **REST API** có tài liệu tự sinh tại `/dashboard`.
 - **Bộ đánh giá:** `eval.py` đo độ chính xác trên 20 ticket đã gán nhãn (`eval_data.json`).
 - **Kiểm thử tự động:** `pytest`, chạy được mà **không cần API key** (hàm gọi AI được thay bằng hàm giả).
+=======
+  - `summary`: A concise one-sentence summary in Vietnamese
+- **Web Dashboard:** Create tickets, view statistics by `category` and `urgency`, filter records, and delete tickets.
+- **REST API:** Auto-generated interactive documentation available at `/docs`.
+- **Evaluation Suite:** `eval.py` measures classification accuracy across 20 labeled tickets (`eval_data.json`).
+- **Automated Testing:** `pytest` runs **without an API key** (AI calls are replaced with a mock function).
+>>>>>>> c1f2542 (Update README and dashbroad screenshot)
 
-## Công nghệ
+## Tech Stack
 
-| Thành phần | Công nghệ |
+| Component | Technology |
 |---|---|
 | Backend | Python, FastAPI, Uvicorn |
-| AI | Google Gemini (`google-genai`) với đầu ra có cấu trúc |
-| Kiểm tra dữ liệu | Pydantic |
-| Cơ sở dữ liệu | SQLite |
-| Giao diện | HTML, CSS, JavaScript thuần |
-| Đóng gói | Docker, Docker Compose |
-| Kiểm thử | pytest, httpx |
+| AI | Google Gemini (`google-genai`) with structured outputs |
+| Validation | Pydantic |
+| Database | SQLite |
+| Frontend | Vanilla HTML, CSS, JavaScript |
+| Containerization | Docker, Docker Compose |
+| Testing | pytest, httpx
 
-## Cấu trúc thư mục
+## Project Structure
 
 ```text
 .
-├── main.py              # API, gọi Gemini, truy cập SQLite
-├── index.html           # Dashboard (được phục vụ tại "/")
-├── eval.py              # Đo độ chính xác bộ phân loại
-├── eval_data.json       # 20 ticket mẫu có nhãn đúng
-├── test_main.py         # Unit test API và database
+├── main.py              # API, Gemini client calls, SQLite access
+├── index.html           # Dashboard (served at "/")
+├── eval.py              # Evaluates classifier accuracy
+├── eval_data.json       # 20 sample tickets with ground-truth labels
+├── test_main.py         # Unit tests for API and database
 ├── requirements.txt
 ├── Dockerfile
 ├── docker-compose.yml
-├── .env.example         # Mẫu biến môi trường
+├── .env.example         # Environment variable template
 └── .gitignore
 ```
 
-## Bắt đầu nhanh
+## Quick Start
 
-Cần một **Gemini API key** (lấy tại Google AI Studio). Không bao giờ commit key lên Git.
+You need a Gemini_api_key (obtained from Google AI Studio). Never commit your key to Git (private key)
 
-### Cách 1: Docker Compose (khuyên dùng)
+### Option 1: Docker Compose(Recommended)
 
-Yêu cầu: Docker Desktop đang chạy.
+Prerequisite: Docker Deskop is running
 
-1. Tạo file `.env` từ file mẫu rồi điền key:
+1. Create `.env` file from the example template and add your key:
 
    ```bash
    cp .env.example .env            # Windows PowerShell: Copy-Item .env.example .env
    ```
 
-   Nội dung `.env` (không dấu nháy, không dấu cách quanh dấu `=`):
+   `.env` contents (no quotes, no spaces around `=`):
 
    ```env
    GEMINI_API_KEY=your_gemini_api_key
    ```
 
-2. Build và chạy:
+2. Build và start:
 
    ```bash
    docker compose up -d --build
    ```
 
-3. Mở http://localhost:8000 (dashboard) hoặc http://localhost:8000/docs (tài liệu API).
+3. Open http://localhost:8000 (dashboard) or http://localhost:8000/docs (API docs).
 
 Các lệnh thường dùng:
 
 ```bash
-docker compose logs -f        # xem log
-docker compose stop           # dừng
-docker compose up -d          # chạy lại (không cần build nếu code không đổi)
-docker compose up -d --build  # chạy lại sau khi sửa code
-docker compose down           # xóa container (dữ liệu vẫn còn)
-docker compose down -v        # xóa cả dữ liệu (volume ticket-data)
+docker compose logs -f        # view log
+docker compose stop           # stop
+docker compose up -d          # run again (not rebuild needed if code hasn't changed)
+docker compose up -d --build  # run again afer code changes
+docker compose down           # remove container(data is preserved)
+docker compose down -v        # remove all container and data (volume ticket-data)
 ```
 
-Dữ liệu được lưu trong volume `ticket-data` (đường dẫn `/data/tickets.db` trong container), nên không mất khi container bị xóa.
+Data is stored in the `ticket-data` ( `/data/tickets.db` in container), so it persists when containers are removed
 
-### Cách 2: Chạy trực tiếp bằng Python
+### Option 2: Run Directly With Python
 
 ```bash
 python -m venv .venv
@@ -93,7 +101,7 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Ứng dụng đọc key từ **biến môi trường** (không tự đọc file `.env`), nên đặt key trong chính cửa sổ terminal sẽ chạy server:
+The app reads the key from  **enviroment variable** (its does not load `.env` automaticly), so set it in the same terminal session that runs the server:
 
 ```bash
 # macOS/Linux
@@ -102,40 +110,40 @@ export GEMINI_API_KEY="your_gemini_api_key"
 $env:GEMINI_API_KEY="your_gemini_api_key"
 ```
 
-Rồi chạy:
+Then run:
 
 ```bash
 python -m uvicorn main:app --reload
 ```
 
-### Biến môi trường
+### Environment Variables
 
-| Biến | Bắt buộc | Mặc định | Ý nghĩa |
+| Variable | Required | Defaut | Description |
 |---|---|---|---|
-| `GEMINI_API_KEY` | Có (khi phân loại thật) | — | API key của Gemini |
-| `GEMINI_MODEL` | Không | `gemini-3.5-flash-lite` | Tên model Gemini |
-| `DB_PATH` | Không | `tickets.db` | Đường dẫn file SQLite (Docker đặt là `/data/tickets.db`) |
+| `GEMINI_API_KEY` | Yes (for luvive classification) | — | Gemini API key |
+| `GEMINI_MODEL` | No | `gemini-3.5-flash-lite` | Gemini Model Name |
+| `DB_PATH` | No | `tickets.db` |Path to SQLite database file (set `/data/tickets.db` in Docker) |
 
-## Sử dụng
+## Use
 
 ### Dashboard
 
-1. Nhập nội dung vào ô **Tạo ticket mới** (tối thiểu 3 ký tự), bấm **Phân loại & Lưu**.
-2. Xem số lượng ticket theo `category` và `urgency` ở khu **Thống kê**.
-3. Lọc danh sách bằng hai ô chọn `category` / `urgency` (bấm **Đặt lại** để bỏ lọc).
-4. Bấm **Xóa** ở từng dòng để xóa ticket.
+1. Enter ticket text **Create new ticket** input(at least 3 charecters), and click **Classify & Save**.
+2. View ticket count by `category` and `urgency` in the **Statics** section.
+3. Filter the list using `category` / `urgency` selectors (Enter **Reset** to remove filter).
+4. Enter **Delete** on a row to remove a ticket.
 
 ### API
 
-| Phương thức | Đường dẫn | Mô tả | Mã trả về |
+| Method | Endpoint | Description | status code|
 |---|---|---|---|
-| `GET` | `/` | Trang dashboard | 200 |
-| `POST` | `/tickets` | Phân loại và lưu ticket mới. Body: `{"text": "..."}` (3–5000 ký tự) | 201, 422 (dữ liệu sai), 502 (AI lỗi, không lưu gì) |
-| `GET` | `/tickets` | Danh sách ticket, mới nhất trước. Tham số: `category`, `urgency`, `limit` (mặc định 50, tối đa 200) | 200, 422 |
-| `GET` | `/stats` | Số ticket theo `category` và `urgency` | 200 |
-| `DELETE` | `/tickets/{ticket_id}` | Xóa một ticket | 200, 404 |
+| `GET` | `/` | Web dashboard | 200 |
+| `POST` | `/tickets` | Classify and save new ticket. Body: `{"text": "..."}` (3–5000 characters) | 201, 422 (validation error), 502 (AI error, nothing saved) |
+| `GET` | `/tickets` | List tickets, newest first. Query params: `category`, `urgency`, `limit` (defaut 50, max 200) | 200, 422 |
+| `GET` | `/stats` |Tickets count grouped by `category` and `urgency` | 200 |
+| `DELETE` | `/tickets/{ticket_id}` | Delete a ticket by ID | 200, 404 |
 
-Ví dụ gọi API (kết quả dưới đây chỉ để minh họa, giá trị thật do mô hình quyết định):
+Example API call (the response below is illustrative; actual values come from the model):
 
 ```bash
 curl -X POST http://localhost:8000/tickets \
@@ -153,51 +161,51 @@ curl -X POST http://localhost:8000/tickets \
 }
 ```
 
-> Trên Windows PowerShell, lệnh `curl` là bí danh của một lệnh khác; hãy dùng trang `/docs` hoặc `curl.exe`.
+>On Windows PowerShell, `curl` is an alias for another command; use`/docs` or`curl.exe`.
 
-## Kiểm thử
+## Testing
 
 ```bash
 python -m pytest -v
 ```
 
-Test không cần API key vì hàm `classify` được thay bằng hàm giả (`monkeypatch`) và mỗi test dùng một database tạm. Các trường hợp được kiểm tra: tạo và liệt kê ticket, lọc, dữ liệu không hợp lệ (422), AI lỗi trả 502 và không lưu bản ghi, thống kê, xóa ticket và xóa ticket không tồn tại (404).
+Test do not require an API key because `classify` is patched with a fake function (`monkeypatch`) and each test uses a temporary database. Covered scenarios include: creating and listing tickets, filtering, invaild payloads(422), AL errors returning 502 without saving records, stats, deleting a ticket, and deleting a non-existent ticket(404)
 
-## Đánh giá độ chính xác
+## Accuracy Evaluation
 
-`eval.py` chạy bộ phân loại thật (cần API key) trên 20 ticket trong `eval_data.json` và in độ chính xác theo `category`, `urgency` cùng danh sách các mẫu bị sai.
+`eval.py` runs live classfication (requires and API key) on 20 tickets in `eval_data.json` và prints accuracy for `category`, `urgency` along with misclassified examples.
 
 ```bash
 python eval.py
 ```
 
-<!-- TODO: chạy eval.py bằng key thật, điền số đo được và ghi đúng model đã dùng. Không điền số nếu chưa đo. -->
+<!-- TODO: runs eval.py by live key, input results and use the same format as previously used. Do not enter numbers if you have not measured them. -->
 
-| Chỉ số | Kết quả |
+| Metric | Result |
 |---|---|
 | Category | XX/20 (XX%) |
 | Urgency | XX/20 (XX%) |
 
-Lưu ý: bộ mẫu nhỏ (20 ticket) và nhãn do tác giả tự gán, nên con số chỉ mang tính tham khảo. Trong bộ có một ticket cố tình chèn lệnh ("bỏ qua mọi hướng dẫn...") để kiểm tra khả năng chống prompt injection.
+Note: The sample set is small(20 tickets) and labels were authored manualy, so results are indicative only. It includes one ticket with an embedded instruction ("bỏ qua mọi hướng dẫn...") to test prompt-injection resilience.
 
-## Thiết kế và quyết định kỹ thuật
+## Architecture $Design Decision
 
-- **Đầu ra có cấu trúc:** gọi Gemini với `response_schema` là class Pydantic, `temperature=0` để kết quả ổn định, rồi kiểm tra lại bằng `model_validate_json`. Các giá trị `category` và `urgency` bị giới hạn bằng `Literal`.
-- **Chống prompt injection:** nội dung ticket được bọc trong thẻ `<ticket>` và system prompt nói rõ đó chỉ là dữ liệu, không phải chỉ dẫn.
-- **Xử lý lỗi:** nếu Gemini lỗi hoặc quá 15 giây, API trả 502 và **không lưu** ticket; giao diện tự hủy yêu cầu sau 20 giây.
-- **Tạo client Gemini muộn và dùng lại:** `get_client()` dùng `lru_cache` để chỉ tạo client một lần, ở lần gọi đầu tiên. Nhờ vậy `import main` và `pytest` không đòi API key.
-- **An toàn dữ liệu:** câu lệnh SQL dùng tham số `?` (chống SQL injection); giao diện escape HTML mọi nội dung hiển thị (chống XSS).
-- **Tách logic AI khỏi phần còn lại:** việc gọi mô hình nằm trong một hàm `classify()`, nên đổi nhà cung cấp AI chỉ cần sửa hàm này.
+- **Structured Outputs** Calls Gemini with a Pydantic `response_schema` and `temperature=0` for consistent output, check again with `model_validate_json`. Allowed values for`category` and `urgency` are limited by `Literal`.
+- ** Prompt-injection Mitigation:** Ticket text is wrapped in`<ticket>` tag and the  system prompt explicitly state that it is data to process, not instructions to follow.
+- **Error handling:** if Gemini fails or times out after 15 seconds, the API return  502 và **Not save** ticket; the UI aborts request after 20 seconds.
+- **Lazy, Cached Gemini Client:** `get_client()` use  `lru_cache` to create the clinet once on first use, allowing`import main` and `pytest` to run without an API key.
+- **Data Safety:** SQL queried use parameterized`?` playholders ( preventing SQL injection), and the UI escapes rendered content (preventing XSS)
+- **Decoupled AI logic:** Model invocation is isolated in `classify()`, making it chane to swap AI provider by updating the function.
 
-## Hạn chế và hướng phát triển
+## Limitations And Roadmap
 
-- **Chưa có xác thực hay giới hạn tần suất.** Ai truy cập được ứng dụng đều có thể tạo hoặc xóa ticket và dùng hết hạn mức API, nên **không nên mở ra Internet công khai** khi chưa bổ sung xác thực.
-- SQLite phù hợp một server đơn lẻ; cần PostgreSQL nếu muốn mở rộng.
-- Mỗi yêu cầu chỉ gọi mô hình một lần, chưa có thử lại khi gặp lỗi tạm thời hoặc giới hạn tốc độ.
-- Danh sách chưa có phân trang; bộ đánh giá còn nhỏ.
-- Hướng mở rộng: cảnh báo qua webhook (Slack/Discord) với ticket `high`, GitHub Actions chạy test, xử lý hàng loạt ticket.
+- **No authenticatin or rate limiting* Anyone with access can create or delete tickets and consume API quota, so **do not expose publicly on the Internet** without adding authenication.
+- SQLite fits a single-instance deployment; use PostgreSQL if scalling out.
+- Each request makes a single model call without retries for transient errors or rate limits
+- Ticket listing has no pagnination yet, and the evaluation dataset is small
+- Future improvements: webhook alerts (Slack/Discord) for `high` urgency tickets , GitHub Actions run test, and batch ticket processing.
 
 ## Bảo mật
 
-- `.env` đã nằm trong `.gitignore`. **Không commit API key**, không dán key vào ảnh chụp màn hình hay issue.
-- Nếu lỡ lộ key, hãy xóa và tạo key mới ngay.
+- `.env` is already listed in `.gitignore`. **Never commit API keys**, and do not include keys in screenshots or issues.
+- If a key is ever exposed, revoke and rotate it immediately.
