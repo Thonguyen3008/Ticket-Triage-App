@@ -13,6 +13,14 @@ from fastapi.responses import FileResponse
 from fastapi.responses import HTMLResponse
 from functools import lru_cache #lru: least recently used
 
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+try:
+    VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
+except ZoneInfoNotFoundError:
+    VN_TZ = timezone(timedelta(hours=7))
+
 
 BASE_DIR = Path(__file__).resolve().parent
 HTML_FILE = BASE_DIR / "index.html"
@@ -97,6 +105,8 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="Ticket Triage", lifespan=lifespan)
 
+
+
 @app.get("/", response_class= HTMLResponse)
 def home():
     if not HTML_FILE.exists():
@@ -110,13 +120,15 @@ def create_ticket(body: TicketIn):
         result = classify(body.text)
     except Exception as e:  
         raise HTTPException(502, f"Không phân loại được ticket: {e}")
+    
+    created_at = datetime.now(VN_TZ).strftime("%Y-%m-%d %H:%M:%S") #Hiển thị đúng theo thời gian thực tế
     with get_db() as db:
         cur = db.execute(
-            "INSERT INTO tickets (text, category, urgency, summary) VALUES (?, ?, ?, ?)",
-            (body.text, result.category, result.urgency, result.summary),
+            "INSERT INTO tickets (text, category, urgency, summary, created_at) VALUES (?, ?, ?, ?, ?)",
+            (body.text, result.category, result.urgency, result.summary, created_at),
         )
         ticket_id = cur.lastrowid
-    return {"id": ticket_id, "text": body.text, **result.model_dump()}
+    return {"id": ticket_id, "text": body.text, **result.model_dump(), "created_at": created_at}
 
 
 @app.get("/tickets")

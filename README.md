@@ -10,19 +10,11 @@ A lightweight API and web dashboard powered by **Google Gemini** to automaticall
 - **AI-Powered Classification:** Every ticket is assigned:
   - `category`: `billing`, `technical`, `account`, `feature_request`, `other`
   - `urgency`: `low`, `medium`, `high`
-<<<<<<< HEAD
-  - `summary`: tóm tắt một câu tiếng Việt
-- **Dashboard web:** tạo ticket, xem thống kê theo `category` / `urgency`, lọc danh sách, xóa ticket.
-- **REST API** có tài liệu tự sinh tại `/dashboard`.
-- **Bộ đánh giá:** `eval.py` đo độ chính xác trên 20 ticket đã gán nhãn (`eval_data.json`).
-- **Kiểm thử tự động:** `pytest`, chạy được mà **không cần API key** (hàm gọi AI được thay bằng hàm giả).
-=======
   - `summary`: A concise one-sentence summary in Vietnamese
 - **Web Dashboard:** Create tickets, view statistics by `category` and `urgency`, filter records, and delete tickets.
 - **REST API:** Auto-generated interactive documentation available at `/docs`.
 - **Evaluation Suite:** `eval.py` measures classification accuracy across 20 labeled tickets (`eval_data.json`).
 - **Automated Testing:** `pytest` runs **without an API key** (AI calls are replaced with a mock function).
->>>>>>> c1f2542 (Update README and dashbroad screenshot)
 
 ## Tech Stack
 
@@ -58,7 +50,7 @@ You need a Gemini_api_key (obtained from Google AI Studio). Never commit your ke
 
 ### Option 1: Docker Compose(Recommended)
 
-Prerequisite: Docker Deskop is running
+Prerequisite: Docker Desktop is running
 
 1. Create `.env` file from the example template and add your key:
 
@@ -72,7 +64,7 @@ Prerequisite: Docker Deskop is running
    GEMINI_API_KEY=your_gemini_api_key
    ```
 
-2. Build và start:
+2. Build and start:
 
    ```bash
    docker compose up -d --build
@@ -80,13 +72,13 @@ Prerequisite: Docker Deskop is running
 
 3. Open http://localhost:8000 (dashboard) or http://localhost:8000/docs (API docs).
 
-Các lệnh thường dùng:
+Common commands:
 
 ```bash
 docker compose logs -f        # view log
 docker compose stop           # stop
 docker compose up -d          # run again (not rebuild needed if code hasn't changed)
-docker compose up -d --build  # run again afer code changes
+docker compose up -d --build  # run again after code changes
 docker compose down           # remove container(data is preserved)
 docker compose down -v        # remove all container and data (volume ticket-data)
 ```
@@ -101,7 +93,7 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-The app reads the key from  **enviroment variable** (its does not load `.env` automaticly), so set it in the same terminal session that runs the server:
+The app reads the key from  **enviroment variable** (its does not load `.env` automatically), so set it in the same terminal session that runs the server:
 
 ```bash
 # macOS/Linux
@@ -118,9 +110,9 @@ python -m uvicorn main:app --reload
 
 ### Environment Variables
 
-| Variable | Required | Defaut | Description |
+| Variable | Required | Default | Description |
 |---|---|---|---|
-| `GEMINI_API_KEY` | Yes (for luvive classification) | — | Gemini API key |
+| `GEMINI_API_KEY` | Yes (for live classification) | — | Gemini API key |
 | `GEMINI_MODEL` | No | `gemini-3.5-flash-lite` | Gemini Model Name |
 | `DB_PATH` | No | `tickets.db` |Path to SQLite database file (set `/data/tickets.db` in Docker) |
 
@@ -128,8 +120,8 @@ python -m uvicorn main:app --reload
 
 ### Dashboard
 
-1. Enter ticket text **Create new ticket** input(at least 3 charecters), and click **Classify & Save**.
-2. View ticket count by `category` and `urgency` in the **Statics** section.
+1. Enter ticket text **Create new ticket** input(at least 3 characters), and click **Classify & Save**.
+2. View ticket count by `category` and `urgency` in the **Statistics** section.
 3. Filter the list using `category` / `urgency` selectors (Enter **Reset** to remove filter).
 4. Enter **Delete** on a row to remove a ticket.
 
@@ -169,11 +161,11 @@ curl -X POST http://localhost:8000/tickets \
 python -m pytest -v
 ```
 
-Test do not require an API key because `classify` is patched with a fake function (`monkeypatch`) and each test uses a temporary database. Covered scenarios include: creating and listing tickets, filtering, invaild payloads(422), AL errors returning 502 without saving records, stats, deleting a ticket, and deleting a non-existent ticket(404)
+Test do not require an API key because `classify` is patched with a fake function (`monkeypatch`) and each test uses a temporary database. Covered scenarios include: creating and listing tickets, filtering, invalid payloads(422), AL errors returning 502 without saving records, stats, deleting a ticket, and deleting a non-existent ticket(404)
 
 ## Accuracy Evaluation
 
-`eval.py` runs live classfication (requires and API key) on 20 tickets in `eval_data.json` và prints accuracy for `category`, `urgency` along with misclassified examples.
+`eval.py` runs live classification (requires and API key) on 20 tickets in `eval_data.json` and prints accuracy for `category`, `urgency` along with misclassified examples.
 
 ```bash
 python eval.py
@@ -186,24 +178,24 @@ python eval.py
 | Category | XX/20 (XX%) |
 | Urgency | XX/20 (XX%) |
 
-Note: The sample set is small(20 tickets) and labels were authored manualy, so results are indicative only. It includes one ticket with an embedded instruction ("bỏ qua mọi hướng dẫn...") to test prompt-injection resilience.
+Note: The sample set is small(20 tickets) and labels were authored manually, so results are indicative only. It includes one ticket with an embedded instruction ("bỏ qua mọi hướng dẫn...") to test prompt-injection resilience.
 
 ## Architecture $Design Decision
 
 - **Structured Outputs** Calls Gemini with a Pydantic `response_schema` and `temperature=0` for consistent output, check again with `model_validate_json`. Allowed values for`category` and `urgency` are limited by `Literal`.
 - ** Prompt-injection Mitigation:** Ticket text is wrapped in`<ticket>` tag and the  system prompt explicitly state that it is data to process, not instructions to follow.
-- **Error handling:** if Gemini fails or times out after 15 seconds, the API return  502 và **Not save** ticket; the UI aborts request after 20 seconds.
-- **Lazy, Cached Gemini Client:** `get_client()` use  `lru_cache` to create the clinet once on first use, allowing`import main` and `pytest` to run without an API key.
-- **Data Safety:** SQL queried use parameterized`?` playholders ( preventing SQL injection), and the UI escapes rendered content (preventing XSS)
-- **Decoupled AI logic:** Model invocation is isolated in `classify()`, making it chane to swap AI provider by updating the function.
+- **Error handling:** if Gemini fails or times out after 15 seconds, the API return  502 and **Not save** ticket; the UI aborts request after 20 seconds.
+- **Lazy, Cached Gemini Client:** `get_client()` use  `lru_cache` to create the client once on first use, allowing`import main` and `pytest` to run without an API key.
+- **Data Safety:** SQL queries use parameterized`?` playholders ( preventing SQL injection), and the UI escapes rendered content (preventing XSS)
+- **Decoupled AI logic:** Model invocation is isolated in `classify()`, making it easy to swap AI provider by updating the function.
 
 ## Limitations And Roadmap
 
-- **No authenticatin or rate limiting* Anyone with access can create or delete tickets and consume API quota, so **do not expose publicly on the Internet** without adding authenication.
-- SQLite fits a single-instance deployment; use PostgreSQL if scalling out.
+- **No authentication or rate limiting* Anyone with access can create or delete tickets and consume API quota, so **do not expose publicly on the Internet** without adding authentication.
+- SQLite fits a single-instance deployment; use PostgreSQL if scaling out.
 - Each request makes a single model call without retries for transient errors or rate limits
-- Ticket listing has no pagnination yet, and the evaluation dataset is small
-- Future improvements: webhook alerts (Slack/Discord) for `high` urgency tickets , GitHub Actions run test, and batch ticket processing.
+- Ticket listing has no pagination yet, and the evaluation dataset is small
+- Future improvements: webhook alerts (Slack/Discord) for `high` urgency tickets , GitHub Actions CI for automated testing, and batch ticket processing.
 
 ## Security
 
