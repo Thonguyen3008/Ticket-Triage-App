@@ -205,7 +205,7 @@ Note: The sample set is small(20 tickets) and labels were authored manualy, so r
 - Ticket listing has no pagnination yet, and the evaluation dataset is small
 - Future improvements: webhook alerts (Slack/Discord) for `high` urgency tickets , GitHub Actions run test, and batch ticket processing.
 
-## Bảo mật
+## Security
 
 - `.env` is already listed in `.gitignore`. **Never commit API keys**, and do not include keys in screenshots or issues.
 - If a key is ever exposed, revoke and rotate it immediately.
